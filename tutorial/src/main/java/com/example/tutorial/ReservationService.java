@@ -13,8 +13,10 @@ public class ReservationService {
 
     private final Map<Long, Reservation> reservationMap;
     private final AtomicLong idCounter;
+    private final ReservationRepository repository;
 
-    public ReservationService() {
+    public ReservationService(ReservationRepository repository) {
+        this.repository = repository;
         reservationMap = new HashMap<>();
         idCounter = new AtomicLong();
     }
@@ -27,7 +29,18 @@ public class ReservationService {
     }
 
     public List<Reservation> findAllReservation() {
-        return reservationMap.values().stream().toList();
+
+        List<ReservationEntity> allEntities = repository.findAll();
+        List<Reservation> reservationsList = allEntities.stream().map(item -> new Reservation(
+                idCounter.incrementAndGet(),
+                item.getUserId(),
+                item.getRoomId(),
+                item.getStartDate(),
+                item.getEndDate(),
+                item.getStatus())).toList();
+        
+        return reservationsList;
+
     }
 
     public Reservation createReservation(Reservation reservationToCreate) {
