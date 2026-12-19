@@ -36,7 +36,7 @@ public class ReservationController {
     @PostMapping("")
     public ResponseEntity<Reservation> createReservation(@RequestBody Reservation reservationToCreate) {
         log.info("Called createReservation");
-        return ResponseEntity.status(201).header("Test-header", "123").body(reservationService.createReservation(reservationToCreate));
+        return ResponseEntity.ok(reservationService.createReservation(reservationToCreate));
     }
 
     @PutMapping("/{id}")
@@ -50,17 +50,14 @@ public class ReservationController {
         return ResponseEntity.ok(updated);
     }
 
-    @DeleteMapping("/{id}")
+    @DeleteMapping("/{id}/cancel")
     public ResponseEntity<Void> deleteReservation(
             @PathVariable("id") Long id
     ) {
         log.info("Called deleteReservation id = {}", id);
-        try {
-            reservationService.deleteReservation(id);
-            return ResponseEntity.ok().build();
-        } catch (NoSuchElementException e) {
-            return ResponseEntity.notFound().build();
-        }
+        reservationService.cancelReservation(id);
+        return ResponseEntity.ok().build();
+
     }
 
     @PostMapping("/{id}/approve")
