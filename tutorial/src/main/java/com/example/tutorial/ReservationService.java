@@ -38,9 +38,14 @@ public class ReservationService {
     }
 
     public Reservation createReservation(Reservation reservationToCreate) {
-        if (reservationToCreate.id() != null || reservationToCreate.status() != null) {
-            throw new IllegalArgumentException("Id and status should be empty");
+        if (reservationToCreate.status() != null) {
+            throw new IllegalArgumentException("Status should be empty");
         }
+
+        if (!reservationToCreate.endDate().isAfter(reservationToCreate.startDate())) {
+            throw new IllegalArgumentException("Start date must be 1 day earlier than end date");
+        }
+
         var entityToSave = new ReservationEntity(
                 null,
                 reservationToCreate.userId(),
@@ -64,6 +69,11 @@ public class ReservationService {
         if (reservationEntity.getStatus() != ReservationStatus.PENDING) {
             throw new IllegalStateException("Cannot modify reservation: status = " + reservationEntity.getStatus());
         }
+
+        if (!reservationToUpdate.endDate().isAfter(reservationToUpdate.startDate())) {
+            throw new IllegalArgumentException("Start date must be 1 day earlier than end date");
+        }
+
         var reservationToSave = new ReservationEntity(
                 reservationEntity.getId(),
                 reservationToUpdate.userId(),
@@ -81,11 +91,19 @@ public class ReservationService {
 
     @Transactional
     public void cancelReservation(Long id) {
-        if (!repository.existsById(id)) {
-            throw new NoSuchElementException("Id not found");
+
+
+        var reservation = repository.findById(id).orElseThrow(() -> new NoSuchElementException("Id not found"));
+
+        if (reservation.getStatus().equals(ReservationStatus.APPROVED)) {
+            throw new IllegalStateException("Cannot cancel approved reservation");
         }
+
+        if (reservation.getStatus().equals(ReservationStatus.CANCELLED)) {
+            throw new IllegalStateException("Cannot cancel reservation. Reservation is already cancelled");
+        }
+
         repository.setStatus(id, ReservationStatus.CANCELLED);
-//        repository.deleteById(id);
         log.info("Successfully cancel reservation with id = {}", id);
     }
 
@@ -112,6 +130,7 @@ public class ReservationService {
 
     private boolean isReservationConflict(
             ReservationEntity reservation
+            
     ) {
 
         var allReservations = repository.findAll();
